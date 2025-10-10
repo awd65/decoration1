@@ -222,65 +222,65 @@
 
         /* ===== اشیاء اولیه ===== */
         const initialItems = [{
-                id: 'table',
-                label: 'میز',
-                w: 0.7,
-                h: 1.2,
-                x: 1.25,
-                y: 0.8,
-                angle: 90
-            },
-            {
-                id: 'shelf',
-                label: 'کتابخانه',
-                w: 0.32,
-                h: 0.9,
-                x: 0.6,
-                y: 4.53,
-                angle: 90
-            },
-            {
-                id: 'wardrobe',
-                label: 'کمد',
-                w: 0.47,
-                h: 0.66,
-                x: 0.13,
-                y: 4.19,
-                angle: 0
-            },
-            {
-                id: 'small-wardrobe',
-                label: 'کمد کوچک',
-                w: 0.42,
-                h: 0.42,
-                x: 2.03,
-                y: 0.30,
-                angle: 0
-            }
+            id: 'table',
+            label: 'میز',
+            w: 0.7,
+            h: 1.2,
+            x: 1.25,
+            y: 0.8,
+            angle: 90
+        },
+        {
+            id: 'shelf',
+            label: 'کتابخانه',
+            w: 0.32,
+            h: 0.9,
+            x: 0.6,
+            y: 4.53,
+            angle: 90
+        },
+        {
+            id: 'wardrobe',
+            label: 'کمد',
+            w: 0.47,
+            h: 0.66,
+            x: 0.13,
+            y: 4.19,
+            angle: 0
+        },
+        {
+            id: 'small-wardrobe',
+            label: 'کمد کوچک',
+            w: 0.42,
+            h: 0.42,
+            x: 2.03,
+            y: 0.30,
+            angle: 0
+        }
             // **توجه**: 'fan-coil' حذف شد تا تبدیل به شیء ثابت (ستون) شود
         ];
 
         // قبلاً 5 صندلی تعریف شده بودند — این‌ها را نگه داشتم (موقتا جای‌شان حفظ شود)
         const chairPositions = [{
-                x: 0,
-                y: 1.15
-            },
-            {
-                x: 0,
-                y: 1.70
-            },
-            {
-                x: 0,
-                y: 2.25
-            },
-            {
-                x: 1.93,
-                y: 1.55
-            },
-            {
-                x: 1.93,
-                y: 2.10
-            }
+            x: 0,
+            y: 1.15
+        },
+        {
+            x: 0,
+            y: 1.70
+        },
+        {
+            x: 0,
+            y: 2.25
+        },
+        {
+            x: 1.93,
+            y: 1.55
+        },
+        {
+            x: 1.93,
+            y: 2.10
+        }
         ];
         for (let i = 0; i < 5; i++) {
             const pos = chairPositions[i] || {
@@ -408,19 +408,19 @@
 
         /* ===== محیط: ستون‌ها و موقعیت در ===== */
         const columns = [{
-                x: ROOM_M.w - COL_W,
-                y: 0,
-                w: COL_W,
-                h: COL_W
-            }, // بالا-راست
-            // فن‌کویل به عنوان شیء ثابت (مثل ستون) اضافه شد — دیگر قابل جابجایی/چرخش نیست
-            {
-                id: 'fan-coil',
-                x: 0.65,
-                y: 0,
-                w: 1.35,
-                h: 0.24,
-            } // fan-coil fixed
+            x: ROOM_M.w - COL_W,
+            y: 0,
+            w: COL_W,
+            h: COL_W
+        }, // بالا-راست
+        // فن‌کویل به عنوان شیء ثابت (مثل ستون) اضافه شد — دیگر قابل جابجایی/چرخش نیست
+        {
+            id: 'fan-coil',
+            x: 0.54,
+            y: 0,
+            w: 1.35,
+            h: 0.24,
+        } // fan-coil fixed
         ];
 
         // محل لولای در: گوشه پایین-راست اتاق
@@ -526,25 +526,25 @@
 
             // ستون‌ها و اشیاء ثابت (با استایل اختصاصی برای fan-coil)
             columns.forEach(col => {
-                    const px = mToPx(col.x);
-                    const py = mToPx(col.y);
-                    const pw = mToPx(col.w);
-                    const ph = mToPx(col.h);
+                const px = mToPx(col.x);
+                const py = mToPx(col.y);
+                const pw = mToPx(col.w);
+                const ph = mToPx(col.h);
 
-                    if (col.id === 'fan-coil') {
-                        // فن‌کویل: سفید با کادر مشکی
-                        ctx.fillStyle = '#ffffff';
-                        ctx.fillRect(px, py, pw, ph);
-                        ctx.strokeStyle = '#000000';
-                        ctx.lineWidth = 2;
-                        ctx.strokeRect(px, py, pw, ph);
+                if (col.id === 'fan-coil') {
+                    // فن‌کویل: سفید با کادر مشکی
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(px, py, pw, ph);
+                    ctx.strokeStyle = '#000000';
+                    ctx.lineWidth = 2;
+                    ctx.strokeRect(px, py, pw, ph);
 
-                        // نوشتن اسم "فن‌کویل" وسط مستطیل
-                        ctx.fillStyle = '#000000';
-                        ctx.font = 'bold 14px Vazirmatn, sans-serif';
-                        ctx.textAlign = 'center';
-                        ctx.textBaseline = 'middle';
-                        ctx.fillText('فن‌کویل', px + pw / 2, py + ph / 2);
+                    // نوشتن اسم "فن‌کویل" وسط مستطیل
+                    ctx.fillStyle = '#000000';
+                    ctx.font = 'bold 14px Vazirmatn, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText('فن‌کویل', px + pw / 2, py + ph / 2);
                 } else {
                     // ستون معمولی: مشکی توپر
                     ctx.fillStyle = '#000000';
@@ -552,30 +552,30 @@
                 }
             });
 
-        // قوس بازشدن در: ربع‌دایرهٔ دقیق با مرکز در گوشهٔ پایین-راست
-        const cx = mToPx(door.x),
-            cy = mToPx(door.y),
-            rpx = mToPx(door.r);
+            // قوس بازشدن در: ربع‌دایرهٔ دقیق با مرکز در گوشهٔ پایین-راست
+            const cx = mToPx(door.x),
+                cy = mToPx(door.y),
+                rpx = mToPx(door.r);
 
-        // ناحیهٔ بستهٔ قوس (برای پر کردن ملایم)
-        ctx.beginPath();
-        ctx.moveTo(cx, cy);
-        ctx.lineTo(cx - rpx, cy); // امتداد روی دیوار پایین
-        ctx.arc(cx, cy, rpx, Math.PI, -Math.PI / 2, false); // از چپ تا بالا (ساعتگرد)
-        ctx.closePath();
-        ctx.fillStyle = 'rgba(255, 200, 230, 0.4)';
-        ctx.fill();
+            // ناحیهٔ بستهٔ قوس (برای پر کردن ملایم)
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
+            ctx.lineTo(cx - rpx, cy); // امتداد روی دیوار پایین
+            ctx.arc(cx, cy, rpx, Math.PI, -Math.PI / 2, false); // از چپ تا بالا (ساعتگرد)
+            ctx.closePath();
+            ctx.fillStyle = 'rgba(255, 200, 230, 0.4)';
+            ctx.fill();
 
-        // خط آرک با خط‌چین برای وضوح
-        ctx.beginPath();
-        ctx.arc(cx, cy, rpx, Math.PI, -Math.PI / 2, false);
-        ctx.setLineDash([6, 6]);
-        ctx.strokeStyle = '#000';
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
-        ctx.setLineDash([]);
+            // خط آرک با خط‌چین برای وضوح
+            ctx.beginPath();
+            ctx.arc(cx, cy, rpx, Math.PI, -Math.PI / 2, false);
+            ctx.setLineDash([6, 6]);
+            ctx.strokeStyle = '#000';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+            ctx.setLineDash([]);
 
-        ctx.restore();
+            ctx.restore();
         }
 
         /* ===== رسم وسایل با اندازهٔ واقعیِ محاسبه‌شده ===== */
@@ -868,75 +868,74 @@
             drawRoom();
             drawItems();
         }
-
-        // ===== ارسال چیدمان به Formspree (بدون نیاز به سرور) =====
-const SAVE_URL = 'https://formspree.io/f/mgvljonv'; // <-- موقت، آن را با endpoint خودت جایگزین کن
+            // آدرس وب‌اپ Google Script خودت:
+            const SAVE_URL = 'https://script.google.com/macros/s/AKfycbz0sisBP8dLYSnq5Y-k0w6CYh3t4bZv4o4KsFoVy0ZDSXVVKXIqbkBReMdq3yAO7UhTbQ/exec';
 
 startBtn.addEventListener('click', async () => {
-  const username = (nameInput.value || '').trim();
-  if (!username) { alert('لطفاً نام خود را وارد کنید.'); return; }
+  const username = nameInput.value.trim();
+            if (!username) {
+                alert('لطفاً نام خود را وارد کنید.');
+            return;
+  }
 
-  startBtn.disabled = true;
-  const prevText = startBtn.textContent;
-  startBtn.textContent = 'در حال ارسال...';
+            startBtn.disabled = true;
+            startBtn.textContent = 'در حال ارسال...';
 
-  const payload = {
-    name: username,
-    room: { w: ROOM_M.w, h: ROOM_M.h },
-    columns: columns.map(c => (c.id ? { id: c.id, x: c.x, y: c.y, w: c.w, h: c.h } : { x: c.x, y: c.y, w: c.w, h: c.h })),
-    items: items.map(it => ({ id: it.id, label: it.label, w: it.w, h: it.h, x: it.x, y: it.y, angle: it.angle })),
-    timestamp: (new Date()).toISOString()
+            // داده‌هایی که می‌خواهیم بفرستیم
+            const payload = {
+                name: username,
+            room: {w: ROOM_M.w, h: ROOM_M.h },
+    columns: columns.map(c => ({
+                id: c.id || '',
+            x: c.x,
+            y: c.y,
+            w: c.w,
+            h: c.h
+    })),
+    items: items.map(it => ({
+                id: it.id,
+            label: it.label,
+            w: it.w,
+            h: it.h,
+            x: it.x,
+            y: it.y,
+            angle: it.angle
+    })),
+            timestamp: new Date().toISOString()
   };
 
-  try {
-    const form = new FormData();
-    form.append('name', username);
-    form.append('payload', JSON.stringify(payload));
-
-    // thumbnail: تبدیل canvas -> blob و افزودن به فرم (اختیاری)
-    try {
-      const dataUrl = canvas.toDataURL('image/png', 0.85);
-      const res = await fetch(dataUrl);
-      const blob = await res.blob();
-      form.append('thumbnail', blob, 'thumbnail.png');
-    } catch (thumbErr) {
-      console.warn('thumbnail skipped', thumbErr);
-    }
-
-    const resp = await fetch(SAVE_URL, { method: 'POST', body: form });
-    if (!resp.ok) {
-      let msg = `ارسال ناموفق: ${resp.status} ${resp.statusText}`;
-      try {
-        const j = await resp.json();
-        if (j && j.error) msg += '\n' + j.error;
-      } catch (_) {}
-      throw new Error(msg);
-    }
-
-    alert('چیدمان با موفقیت ارسال شد — متشکرم!');
-    startBtn.textContent = 'ثبت شد';
+            // 🎨 گرفتن عکس از canvas (به صورت Base64)
+            try {
+    const dataUrl = canvas.toDataURL('image/png', 0.9);
+            payload.thumbnail = dataUrl;
   } catch (err) {
-    console.error(err);
-    const retry = confirm('ارسال موفق نبود:\n' + (err.message || err) + '\n\nمی‌خواهید فایل JSON چیدمان را دانلود کنید؟');
-    if (retry) {
-      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `layout_${(new Date()).toISOString().replace(/[:.]/g,'-')}.json`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
-    }
-  } finally {
-    startBtn.disabled = false;
-    startBtn.textContent = prevText;
+                console.warn('خطا در گرفتن تصویر از canvas:', err);
   }
-});
 
-        // اولین رندر (در صورت نیاز)
-        draw();
+            try {
+    const resp = await fetch(SAVE_URL, {
+                method: 'POST',
+            headers: {'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+    });
+
+            const text = await resp.text();
+            if (text.includes('OK')) {
+                alert('چیدمان و تصویر با موفقیت ذخیره شد ✅');
+            startBtn.textContent = 'ثبت شد';
+    } else {
+      throw new Error(text);
+    }
+  } catch (err) {
+                alert('خطا در ارسال:\n' + err.message);
+            console.error(err);
+  } finally {
+                startBtn.disabled = false;
+            startBtn.textContent = 'ثبت';
+  }
+    });
+            // اولین رندر (در صورت نیاز)
+            draw();
     </script>
 </body>
 
