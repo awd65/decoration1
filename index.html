@@ -1,0 +1,942 @@
+<!doctype html>
+<html lang="fa">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>طراحی دکوراسیون</title>
+    <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet">
+    <style>
+        body {
+            margin: 0;
+            font-family: 'Vazirmatn', system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+            background: #fff;
+            color: #111;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+
+        #app {
+            max-width: 1100px;
+            width: 100%;
+        }
+
+        .intro {
+            text-align: center;
+            margin-bottom: 12px;
+        }
+
+        input[type="text"] {
+            padding: 8px 12px;
+            font-size: 16px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            width: 240px;
+        }
+
+        button {
+            padding: 10px 16px;
+            margin: 6px;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        #startBtn {
+            background: linear-gradient(180deg, #ff6fcf, #ff2fa0);
+            color: white;
+            box-shadow: 0 4px 10px rgba(255, 47, 160, 0.25);
+        }
+
+        #resetBtn {
+            background: linear-gradient(180deg, #6fbfff, #2f9bff);
+            color: white;
+            box-shadow: 0 4px 10px rgba(47, 155, 255, 0.2);
+        }
+
+        #enterBtn {
+            background: linear-gradient(180deg, #FFD700, #FFC107);
+            color: white;
+            box-shadow: 0 4px 10px rgba(255, 193, 7, 0.4);
+        }
+
+        .controls {
+            margin-top: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* canvas نمایش‌پذیر می‌شود (ابعاد داخلی ثابت) */
+        canvas {
+            background: #fff;
+            border: 1px solid #ddd;
+            display: block;
+            margin: 0 auto;
+            touch-action: none;
+            /* جلوگیری از رفتار پیش‌فرض لمسی مرورگر */
+            max-width: 100%;
+            height: auto;
+            /* نمایش متناسب */
+            /* width/height خاص (در px) توسط جاوااسکریپت تنظیم می‌شود تا کنترل کامل داشته باشیم */
+        }
+
+        #tooltip {
+            position: fixed;
+            pointer-events: none;
+            background: #fff;
+            border: 1px solid #111;
+            padding: 6px 8px;
+            border-radius: 6px;
+            font-size: 14px;
+            display: none;
+            z-index: 50;
+        }
+
+        .footer-note {
+            margin-top: 10px;
+            text-align: center;
+            color: #666;
+            font-size: 13px;
+        }
+
+        /* استایل‌های مخصوص موبایل */
+        @media (max-width: 600px) {
+            body {
+                padding: 12px;
+            }
+
+            input[type="text"] {
+                width: 180px;
+                font-size: 18px;
+                padding: 10px 12px;
+            }
+
+            button {
+                padding: 12px 18px;
+                font-size: 16px;
+            }
+
+            .footer-note {
+                font-size: 14px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div id="app">
+        <div class="intro">
+            <h2>بازی چیدمان اتاق</h2>
+            <div>
+                <label>اسم‌تان را وارد کنید:</label>
+                <input id="nameInput" placeholder="مثلا: مجتبی" />
+                <button id="enterBtn" disabled>ورود</button>
+            </div>
+        </div>
+
+        <div id="canvasArea" style="display:none; text-align:center;">
+            <canvas id="c"></canvas>
+            <div class="controls">
+                <button id="resetBtn">شروع دوباره</button>
+                <button id="startBtn">ثبت</button>
+            </div>
+            <div class="footer-note"> راهنما: وسایل را در جای مناسب قرار دهید و به همپوشانی آنها توجه کنید
+            </div>
+        </div>
+    </div>
+
+    <div id="tooltip"></div>
+
+    <script>
+        /* ===== تنظیمات اولیه ===== */
+        // افزایش SCALE برای بزرگتر شدن نمایش داخلی (هر 1 متر = SCALE پیکسل)
+        const SCALE = 150; // تغییر داده شده از 100 → 150
+        const ROOM_M = {
+            w: 2.45,
+            h: 4.85
+        }; // عرض و طول اتاق (متر)
+        const ROOM_PX = {
+            w: ROOM_M.w * SCALE,
+            h: ROOM_M.h * SCALE
+        };
+        const COL_W = 0.3; // متر
+        const DOOR_R = 0.9; // شعاع قوس بازشدن در (متر)
+
+        const canvas = document.getElementById('c');
+        canvas.width = ROOM_PX.w + 160; // فضای کناری برای حاشیه
+        canvas.height = ROOM_PX.h + 160;
+        const ctx = canvas.getContext('2d');
+
+        const tooltip = document.getElementById('tooltip');
+        const nameInput = document.getElementById('nameInput');
+        const enterBtn = document.getElementById('enterBtn');
+        const canvasArea = document.getElementById('canvasArea');
+        const resetBtn = document.getElementById('resetBtn');
+        const startBtn = document.getElementById('startBtn');
+
+        /* === تغییر برای موبایل: تابع بروز کردن نمایش canvas (مقیاس‌دهی نمایش) === */
+        function updateCanvasSize() {
+            // حاشیه‌ای برای فضای UI کناری
+            const marginX = 20; // فاصله از دو طرف
+            const marginY = 120; // فضای لازم برای header / footer روی موبایل
+            const maxW = Math.max(200, window.innerWidth - marginX);
+            const maxH = Math.max(200, window.innerHeight - marginY);
+
+            // scale: نسبت نمایش به اندازه داخلی canvas
+            const scale = Math.min(maxW / canvas.width, maxH / canvas.height, 1);
+
+            // اندازه نمایش از طریق CSS width تنظیم می‌شود (ارتفاع خودکار)
+            canvas.style.width = (canvas.width * scale) + 'px';
+            canvas.style.height = 'auto';
+
+            // برای تست و دسترسی بعدی؛ برمی‌گردانیم
+            return scale;
+        }
+
+        // اجرا در بارگذاری و تغییر اندازه
+        let currentDisplayScale = updateCanvasSize();
+        window.addEventListener('resize', () => {
+            currentDisplayScale = updateCanvasSize();
+            // redraw after resize
+            draw();
+        });
+
+        // از ابتدا دکمه فعال باشد (مانند درخواست)
+        enterBtn.disabled = false;
+        nameInput.addEventListener('input', () => enterBtn.disabled = false);
+        enterBtn.addEventListener('click', () => {
+            if (nameInput.value.trim().length === 0) {
+                alert('لطفاً نام خود را وارد کنید');
+                return;
+            }
+            canvasArea.style.display = 'block';
+            document.querySelector('.intro').style.display = 'none';
+            currentDisplayScale = updateCanvasSize();
+            draw();
+        });
+
+        /* ===== اشیاء اولیه ===== */
+        const initialItems = [{
+            id: 'table',
+            label: 'میز',
+            w: 0.7,
+            h: 1.2,
+            x: 1.25,
+            y: 0.8,
+            angle: 90
+        },
+        {
+            id: 'shelf',
+            label: 'کتابخانه',
+            w: 0.32,
+            h: 0.9,
+            x: 0.6,
+            y: 4.53,
+            angle: 90
+        },
+        {
+            id: 'wardrobe',
+            label: 'کمد',
+            w: 0.47,
+            h: 0.66,
+            x: 0.13,
+            y: 4.19,
+            angle: 0
+        },
+        {
+            id: 'small-wardrobe',
+            label: 'کمد کوچک',
+            w: 0.42,
+            h: 0.42,
+            x: 2.03,
+            y: 0.30,
+            angle: 0
+        }
+            // **توجه**: 'fan-coil' حذف شد تا تبدیل به شیء ثابت (ستون) شود
+        ];
+
+        // قبلاً 5 صندلی تعریف شده بودند — این‌ها را نگه داشتم (موقتا جای‌شان حفظ شود)
+        const chairPositions = [{
+            x: 0,
+            y: 1.15
+        },
+        {
+            x: 0,
+            y: 1.70
+        },
+        {
+            x: 0,
+            y: 2.25
+        },
+        {
+            x: 1.93,
+            y: 1.55
+        },
+        {
+            x: 1.93,
+            y: 2.10
+        }
+        ];
+        for (let i = 0; i < 5; i++) {
+            const pos = chairPositions[i] || {
+                x: 0.6 + (i % 3) * 0.8,
+                y: 4 + Math.floor(i / 3) * 0.7
+            };
+            initialItems.push({
+                id: 'chair' + i,
+                label: 'صندلی',
+                w: 0.52,
+                h: 0.52,
+                x: pos.x,
+                y: pos.y,
+                angle: pos.angle || 0
+            });
+        }
+
+        /**
+         * ---------- موقعیت‌های قابل تنظیم برای 7 صندلی جدید ----------
+         *
+         * حالا می‌توانی این آرایه‌ها را به دلخواه تغییر دهی تا هر صندلی مکان x,y مخصوص خودش را داشته باشد.
+         * اگر مقداری در آرایه خالی بگذاری یا آن ایندکس وجود نداشته باشد، از مکان پیش‌فرض (چیدمان مرکزی قبلی) استفاده می‌شود.
+         *
+         * مثال: woodChairPositions[0] = { x: 1.0, y: 1.2 };
+         */
+        // موقعیت‌های پیش‌فرض (مطابق چیدمان مرکزی قبلی) — تو می‌توانی این‌ها را ویرایش کنی
+        const woodChairPositions = [
+            // 4 صندلی چوبی (ids: woodChair0..3)
+            // هر آیتم {x,y} بر حسب متر
+            {
+                x: 1.96,
+                y: 3.28
+            },
+            {
+                x: (ROOM_M.w / 6) + (0.5) / 2,
+                y: 4,
+                angle: 90
+            },
+            {
+                x: 0,
+                y: 0.5
+            },
+            {
+                x: (ROOM_M.w / 3) + (0.65) / 2,
+                y: 4,
+                angle: 90
+            }
+        ];
+
+        const wheelChairPositions = [
+            // 2 صندلی چرخ‌دار (ids: wheelChair0..1)
+            // قرارگیری کنار leather به صورت پیش‌فرض
+            {
+                x: 1.85,
+                y: 2.65
+            },
+            {
+                x: 0,
+                y: 3.35
+            }
+        ];
+
+        const leatherChairPosition = {
+            // 1 صندلی چرمی (id: leatherChair0)
+            x: 0,
+            y: 2.80
+        };
+
+        // اضافه کردن آیتم‌های جدید با استفاده از آرایه‌های بالا (و fallback در صورت نبودن)
+        (function addNewChairsFromPositions() {
+            // 4 صندلی چوبی
+            for (let i = 0; i < 4; i++) {
+                const pos = woodChairPositions[i];
+                // اگر pos موجود نبود، fallback به مرکز با فاصله مناسب
+                const fallback = {
+                    x: (ROOM_M.w / 2) - 0.48 / 2 + (i % 2) * (0.48 + 0.12),
+                    y: (ROOM_M.h / 2) - 0.25 - 0.4 / 2 + Math.floor(i / 2) * (0.4 + 0.10)
+                };
+                initialItems.push({
+                    id: 'woodChair' + i,
+                    label: 'صندلی چوبی',
+                    w: 0.48,
+                    h: 0.4,
+                    x: (pos && typeof pos.x === 'number') ? pos.x : fallback.x,
+                    y: (pos && typeof pos.y === 'number') ? pos.y : fallback.y,
+                    angle: (pos && typeof pos.angle === 'number') ? pos.angle : 0
+                });
+            }
+
+            // صندلی چرمی (یک عدد)
+            const lp = leatherChairPosition;
+            initialItems.push({
+                id: 'leatherChair0',
+                label: 'صندلی چرمی',
+                w: 0.52,
+                h: 0.52,
+                x: (lp && typeof lp.x === 'number') ? lp.x : (ROOM_M.w / 2 - 0.52 / 2),
+                y: (lp && typeof lp.y === 'number') ? lp.y : (ROOM_M.h / 2 - 0.52 / 2),
+                angle: (lp && typeof lp.angle === 'number') ? lp.angle : 0
+            });
+
+            // 2 صندلی چرخ‌دار
+            for (let i = 0; i < 2; i++) {
+                const pos = wheelChairPositions[i];
+                const fallback = {
+                    x: (ROOM_M.w / 2) + 0.52 / 2 + 0.15,
+                    y: (ROOM_M.h / 2) - 0.12 + i * 0.24
+                };
+                initialItems.push({
+                    id: 'wheelChair' + i,
+                    label: 'صندلی چرخ‌دار',
+                    w: 0.6,
+                    h: 0.6,
+                    x: (pos && typeof pos.x === 'number') ? pos.x : fallback.x,
+                    y: (pos && typeof pos.y === 'number') ? pos.y : fallback.y,
+                    angle: (pos && typeof pos.angle === 'number') ? pos.angle : 0
+                });
+            }
+        })();
+        // -------------------------------------------------------------------------------
+
+        let items = initialItems.map(it => ({
+            ...it
+        })); // وضعیت جاری
+
+        /* ===== محیط: ستون‌ها و موقعیت در ===== */
+        const columns = [{
+            x: ROOM_M.w - COL_W,
+            y: 0,
+            w: COL_W,
+            h: COL_W
+        }, // بالا-راست
+        // فن‌کویل به عنوان شیء ثابت (مثل ستون) اضافه شد — دیگر قابل جابجایی/چرخش نیست
+        {
+            id: 'fan-coil',
+            x: 0.54,
+            y: 0,
+            w: 1.35,
+            h: 0.24,
+        } // fan-coil fixed
+        ];
+
+        // محل لولای در: گوشه پایین-راست اتاق
+        const door = {
+            x: ROOM_M.w,
+            y: ROOM_M.h,
+            r: DOOR_R
+        };
+
+        /* ===== توابع کمکی ===== */
+        const offsetX = 80; // padding left (در واحد متر * SCALE)
+        const offsetY = 40; // padding top
+
+        function mToPx(m) {
+            return m * SCALE;
+        }
+
+        function pxToM(px) {
+            return px / SCALE;
+        }
+
+        function roomToCanvas(pt) {
+            return {
+                x: offsetX + pt.x * SCALE,
+                y: offsetY + pt.y * SCALE
+            };
+        }
+
+        /* ===== این تابع مهم: بازگشت جعبهٔ واقعیِ آیتم با در نظر گرفتن زاویه ===== */
+        function getItemRect(it) {
+            const rotated = ((it.angle / 90) % 2) !== 0;
+            return {
+                x: it.x,
+                y: it.y,
+                w: rotated ? it.h : it.w,
+                h: rotated ? it.w : it.h
+            };
+        }
+
+        /* ===== توابع برخورد عمومی ===== */
+        function rectsOverlap(a, b) {
+            return !(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y);
+        }
+
+        function getOverlapRect(a, b) {
+            if (!rectsOverlap(a, b)) return null;
+            const x = Math.max(a.x, b.x);
+            const y = Math.max(a.y, b.y);
+            const x2 = Math.min(a.x + a.w, b.x + b.w);
+            const y2 = Math.min(a.y + a.h, b.y + b.h);
+            return {
+                x,
+                y,
+                w: x2 - x,
+                h: y2 - y
+            };
+        }
+
+        /* ===== تست برخورد با قوس در (کل ربع‌دایره به‌عنوان منطقه ممنوع) ===== */
+        function rectIntersectsDoorSector(rect) {
+            // مرکز دایره (گوشه پایین-راست اتاق) و شعاع به متر
+            const Cx = door.x;
+            const Cy = door.y;
+            const r = door.r;
+
+            // رد سریع: اگر مستطیل کاملاً خارج از مربع محاط ربع‌دایره باشد، برخورد نداریم
+            if (rect.x + rect.w < Cx - r || rect.y + rect.h < Cy - r || rect.x > Cx || rect.y > Cy) {
+                return false;
+            }
+
+            // نزدیک‌ترین نقطه‌ی مستطیل به مرکز دایره را پیدا می‌کنیم (clamp)
+            let testX = Cx;
+            let testY = Cy;
+
+            if (Cx < rect.x) testX = rect.x;
+            else if (Cx > rect.x + rect.w) testX = rect.x + rect.w;
+
+            if (Cy < rect.y) testY = rect.y;
+            else if (Cy > rect.y + rect.h) testY = rect.y + rect.h;
+
+            const dx = Cx - testX;
+            const dy = Cy - testY;
+
+            // اگر فاصله‌ی نزدیک‌ترین نقطه تا مرکز <= شعاع باشد => برخورد با دایره (بنابراین با ربع‌دایره هم برخورد داریم)
+            return (dx * dx + dy * dy <= r * r);
+        }
+
+        /* ===== رسم اتاق ===== */
+        function clear() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#fff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+
+        function drawRoom() {
+            ctx.save();
+            ctx.translate(offsetX, offsetY);
+
+            // دیوارهای اتاق
+            ctx.strokeStyle = '#000';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(0, 0, mToPx(ROOM_M.w), mToPx(ROOM_M.h));
+
+            // ستون‌ها و اشیاء ثابت (با استایل اختصاصی برای fan-coil)
+            columns.forEach(col => {
+                const px = mToPx(col.x);
+                const py = mToPx(col.y);
+                const pw = mToPx(col.w);
+                const ph = mToPx(col.h);
+
+                if (col.id === 'fan-coil') {
+                    // فن‌کویل: سفید با کادر مشکی
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(px, py, pw, ph);
+                    ctx.strokeStyle = '#000000';
+                    ctx.lineWidth = 2;
+                    ctx.strokeRect(px, py, pw, ph);
+
+                    // نوشتن اسم "فن‌کویل" وسط مستطیل
+                    ctx.fillStyle = '#000000';
+                    ctx.font = 'bold 14px Vazirmatn, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText('فن‌کویل', px + pw / 2, py + ph / 2);
+                } else {
+                    // ستون معمولی: مشکی توپر
+                    ctx.fillStyle = '#000000';
+                    ctx.fillRect(px, py, pw, ph);
+                }
+            });
+
+            // قوس بازشدن در: ربع‌دایرهٔ دقیق با مرکز در گوشهٔ پایین-راست
+            const cx = mToPx(door.x),
+                cy = mToPx(door.y),
+                rpx = mToPx(door.r);
+
+            // ناحیهٔ بستهٔ قوس (برای پر کردن ملایم)
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
+            ctx.lineTo(cx - rpx, cy); // امتداد روی دیوار پایین
+            ctx.arc(cx, cy, rpx, Math.PI, -Math.PI / 2, false); // از چپ تا بالا (ساعتگرد)
+            ctx.closePath();
+            ctx.fillStyle = 'rgba(255, 200, 230, 0.4)';
+            ctx.fill();
+
+            // خط آرک با خط‌چین برای وضوح
+            ctx.beginPath();
+            ctx.arc(cx, cy, rpx, Math.PI, -Math.PI / 2, false);
+            ctx.setLineDash([6, 6]);
+            ctx.strokeStyle = '#000';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            ctx.restore();
+        }
+
+        /* ===== رسم وسایل با اندازهٔ واقعیِ محاسبه‌شده ===== */
+        function drawItems() {
+            // محاسبه‌ی مقیاس نمایشِ فعلی (برای تنظیم اندازهٔ آیکون چرخش)
+            const rectCanvas = canvas.getBoundingClientRect();
+            const displayScale = rectCanvas.width / canvas.width;
+            // اگر نمایش کوچکتر از 1 است (مثلاً موبایل) اندازهٔ آیکون را بزرگتر می‌کنیم تا بعد از کوچک‌شدن قابل لمس باشد
+            const baseIconSize = 18;
+            const iconSize = displayScale < 1 ? baseIconSize / displayScale : baseIconSize;
+
+            const overlaps = [];
+            for (let i = 0; i < items.length; i++) {
+                for (let j = i + 1; j < items.length; j++) {
+                    const A = getItemRect(items[i]),
+                        B = getItemRect(items[j]);
+                    const ov = getOverlapRect(A, B);
+                    if (ov) overlaps.push({
+                        i,
+                        j,
+                        ov
+                    });
+                }
+            }
+
+            items.forEach((it, idx) => {
+                const rect = getItemRect(it);
+                const pos = roomToCanvas({
+                    x: rect.x,
+                    y: rect.y
+                });
+                const drawW = rect.w * SCALE;
+                const drawH = rect.h * SCALE;
+
+                ctx.save();
+                ctx.translate(pos.x, pos.y);
+                ctx.fillStyle = '#fff';
+                ctx.strokeStyle = '#000';
+                ctx.lineWidth = 2;
+                ctx.fillRect(0, 0, drawW, drawH);
+                ctx.strokeRect(0, 0, drawW, drawH);
+
+                ctx.beginPath();
+                ctx.fillStyle = '#000';
+                ctx.arc(drawW - iconSize / 2 - 6, iconSize / 2 + 6, iconSize / 2, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#fff';
+                ctx.font = 'bold 12px Vazirmatn, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('⟳', drawW - iconSize / 2 - 6, iconSize / 2 + 6);
+
+                ctx.fillStyle = '#000';
+                ctx.font = 'bold 14px Vazirmatn, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(it.label, drawW / 2, drawH / 2);
+
+                let hasOverlap = overlaps.some(ov => ov.i === idx || ov.j === idx);
+                // برخورد با قوس واقعی در (حالا کامل بررسی می‌شود)
+                if (rectIntersectsDoorSector(rect)) hasOverlap = true;
+                // برخورد با ستون‌ها و اشیاء ثابت (مثل فن‌کویل)
+                if (columns.some(col => rectsOverlap(rect, col))) hasOverlap = true;
+
+                if (hasOverlap) {
+                    ctx.strokeStyle = 'red';
+                    ctx.lineWidth = 3;
+                    ctx.strokeRect(0, 0, drawW, drawH);
+                }
+
+                ctx.restore();
+            });
+
+            // هایلایتِ هم‌پوشانیِ بین خودِ وسایل
+            overlaps.forEach(pair => {
+                const ov = pair.ov;
+                const canvasPt = roomToCanvas({
+                    x: ov.x,
+                    y: ov.y
+                });
+                ctx.save();
+                ctx.fillStyle = 'rgba(255,0,0,0.35)';
+                ctx.fillRect(canvasPt.x, canvasPt.y, ov.w * SCALE, ov.h * SCALE);
+                ctx.restore();
+            });
+
+            // ستون‌ها و اشیاء ثابت بالاتر از وسایل دیده شوند (از قبل ترسیم شده در drawRoom)
+            // (در drawRoom به صورت مشکی پر شده‌اند)
+        }
+
+        /* ===== بازگشت به حالت اولیه ===== */
+        resetBtn.addEventListener('click', () => {
+            items = initialItems.map(it => ({
+                ...it
+            }));
+            draw();
+        });
+
+        /* ===== توابع کمکی برای پیدا کردن آیتم زیر موس و آیکون چرخش ===== */
+        function getRotateHitRadius() {
+            const rectCanvas = canvas.getBoundingClientRect();
+            const displayScale = rectCanvas.width / canvas.width;
+            const baseRadius = 10;
+            return displayScale < 1 ? Math.max(baseRadius, baseRadius / displayScale) : baseRadius;
+        }
+
+        function hitTestRotateIcon(it, canvasX, canvasY) {
+            const rect = getItemRect(it);
+            const pos = roomToCanvas({
+                x: rect.x,
+                y: rect.y
+            });
+            const drawW = rect.w * SCALE;
+            const drawH = rect.h * SCALE;
+
+            const rectCanvas = canvas.getBoundingClientRect();
+            const displayScale = rectCanvas.width / canvas.width;
+            const iconCx_internal = pos.x + drawW - 9 - 6;
+            const iconCy_internal = pos.y + 9 + 6;
+            const radius = getRotateHitRadius();
+            return Math.hypot(canvasX - iconCx_internal, canvasY - iconCy_internal) <= radius;
+        }
+
+        function findItemAt(canvasX, canvasY) {
+            for (let i = items.length - 1; i >= 0; i--) {
+                const it = items[i];
+                const rect = getItemRect(it);
+                const pos = roomToCanvas({
+                    x: rect.x,
+                    y: rect.y
+                });
+                const drawW = rect.w * SCALE;
+                const drawH = rect.h * SCALE;
+                if (canvasX >= pos.x && canvasX <= pos.x + drawW && canvasY >= pos.y && canvasY <= pos.y + drawH)
+                    return {
+                        it,
+                        idx: i,
+                        pos,
+                        drawW,
+                        drawH
+                    };
+            }
+            return null;
+        }
+
+        /* ===== تعامل ماوس / تاچ ===== */
+        let dragging = null;
+        let dragOffset = {
+            x: 0,
+            y: 0
+        };
+
+        canvas.addEventListener('pointerdown', (e) => {
+            if (e.pointerType === 'touch') e.preventDefault();
+
+            const rectCanvas = canvas.getBoundingClientRect();
+            const scale = rectCanvas.width / canvas.width; // نمایش / داخلی
+            const cx = (e.clientX - rectCanvas.left) / scale;
+            const cy = (e.clientY - rectCanvas.top) / scale;
+            const hit = findItemAt(cx, cy);
+            if (hit) {
+                if (hitTestRotateIcon(hit.it, cx, cy)) {
+                    const curRect = getItemRect(hit.it);
+                    const centerX = hit.it.x + curRect.w / 2;
+                    const centerY = hit.it.y + curRect.h / 2;
+                    hit.it.angle = (hit.it.angle + 90) % 360;
+                    const newRect = getItemRect(hit.it);
+                    hit.it.x = centerX - newRect.w / 2;
+                    hit.it.y = centerY - newRect.h / 2;
+                    draw();
+                    return;
+                }
+                dragging = {
+                    idx: hit.idx,
+                    startMouse: {
+                        x: cx,
+                        y: cy
+                    },
+                    itemStart: {
+                        x: hit.it.x,
+                        y: hit.it.y
+                    }
+                };
+                dragOffset.x = (cx - hit.pos.x) / SCALE;
+                dragOffset.y = (cy - hit.pos.y) / SCALE;
+            }
+        }, {
+            passive: false
+        });
+
+        canvas.addEventListener('pointermove', (e) => {
+            if (e.pointerType === 'touch') e.preventDefault();
+
+            const rectCanvas = canvas.getBoundingClientRect();
+            const scale = rectCanvas.width / canvas.width;
+            const cx = (e.clientX - rectCanvas.left) / scale;
+            const cy = (e.clientY - rectCanvas.top) / scale;
+
+            const hit = findItemAt(cx, cy);
+            if (hit) {
+                tooltip.style.display = 'block';
+                const _rect = getItemRect(hit.it);
+                tooltip.innerText = `${hit.it.label} — ${_rect.w}m × ${_rect.h}m`;
+                tooltip.style.left = (e.clientX + 12) + 'px';
+                tooltip.style.top = (e.clientY + 12) + 'px';
+            } else {
+                tooltip.style.display = 'none';
+            }
+
+            if (dragging) {
+                const roomPt = {
+                    x: (cx - offsetX) / SCALE,
+                    y: (cy - offsetY) / SCALE
+                };
+                const newX = roomPt.x - dragOffset.x;
+                const newY = roomPt.y - dragOffset.y;
+                const it = items[dragging.idx];
+                const rect = getItemRect(it);
+                it.x = Math.max(0, Math.min(newX, ROOM_M.w - rect.w));
+                it.y = Math.max(0, Math.min(newY, ROOM_M.h - rect.h));
+                draw();
+            } else {
+                draw();
+            }
+        }, {
+            passive: false
+        });
+
+        canvas.addEventListener('pointerup', (e) => {
+            if (e.pointerType === 'touch') e.preventDefault();
+
+            if (dragging) {
+                const rectCanvas = canvas.getBoundingClientRect();
+                const scale = rectCanvas.width / canvas.width;
+                const cx = (e.clientX - rectCanvas.left) / scale;
+                const cy = (e.clientY - rectCanvas.top) / scale;
+
+                const it = items[dragging.idx];
+                let rect = getItemRect(it);
+
+                if (it.x < 0) it.x = 0;
+                if (it.y < 0) it.y = 0;
+                if (it.x > ROOM_M.w - rect.w) it.x = ROOM_M.w - rect.w;
+                if (it.y > ROOM_M.h - rect.h) it.y = ROOM_M.h - rect.h;
+
+                let safe = false;
+                for (let tries = 0; tries < 16 && !safe; tries++) {
+                    rect = getItemRect(it);
+                    let overlapping = false;
+
+                    // قوس در
+                    if (rectIntersectsDoorSector(rect)) overlapping = true;
+
+                    // ستون‌ها و اشیاء ثابت (فن‌کویل هم اینجا قرار دارد)
+                    for (const col of columns)
+                        if (rectsOverlap(rect, col)) overlapping = true;
+
+                    // سایر وسایل
+                    for (let k = 0; k < items.length; k++) {
+                        if (k === dragging.idx) continue;
+                        if (rectsOverlap(rect, getItemRect(items[k]))) {
+                            overlapping = true;
+                            break;
+                        }
+                    }
+
+                    if (!overlapping) {
+                        safe = true;
+                        break;
+                    }
+
+                    it.x = Math.max(0, it.x - 0.05);
+                    it.y = Math.max(0, it.y - 0.05);
+                }
+                dragging = null;
+                draw();
+            }
+        }, {
+            passive: false
+        });
+
+        /* جلوگیری از رفتار پیش‌فرض تاچ (نگه داشته شد) */
+        canvas.addEventListener('touchstart', e => e.preventDefault(), {
+            passive: false
+        });
+
+        /* ===== رسم اصلی ===== */
+        function draw() {
+            clear();
+            drawRoom();
+            drawItems();
+        }
+            // آدرس وب‌اپ Google Script خودت:
+            const SAVE_URL = 'https://script.google.com/macros/s/AKfycbyQrd-KfPrXCho8iMobMAdDHdqvw8x9TDhhE3fQVzO8nV-BKshCYHpqplg3BdLwPZmh/exec';
+
+startBtn.addEventListener('click', async () => {
+  const username = nameInput.value.trim();
+            if (!username) {
+                alert('لطفاً نام خود را وارد کنید.');
+            return;
+  }
+
+            startBtn.disabled = true;
+            startBtn.textContent = 'در حال ارسال...';
+
+            // داده‌هایی که می‌خواهیم بفرستیم
+            const payload = {
+                name: username,
+            room: {w: ROOM_M.w, h: ROOM_M.h },
+    columns: columns.map(c => ({
+                id: c.id || '',
+            x: c.x,
+            y: c.y,
+            w: c.w,
+            h: c.h
+    })),
+    items: items.map(it => ({
+                id: it.id,
+            label: it.label,
+            w: it.w,
+            h: it.h,
+            x: it.x,
+            y: it.y,
+            angle: it.angle
+    })),
+            timestamp: new Date().toISOString()
+  };
+
+            // 🎨 گرفتن عکس از canvas (به صورت Base64)
+            try {
+    const dataUrl = canvas.toDataURL('image/png', 0.9);
+            payload.thumbnail = dataUrl;
+  } catch (err) {
+                console.warn('خطا در گرفتن تصویر از canvas:', err);
+  }
+
+            try {
+    const resp = await fetch(SAVE_URL, {
+                method: 'POST',
+            headers: {'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+    });
+
+            const text = await resp.text();
+            if (text.includes('OK')) {
+                alert('چیدمان و تصویر با موفقیت ذخیره شد ✅');
+            startBtn.textContent = 'ثبت شد';
+    } else {
+      throw new Error(text);
+    }
+  } catch (err) {
+                alert('خطا در ارسال:\n' + err.message);
+            console.error(err);
+  } finally {
+                startBtn.disabled = false;
+            startBtn.textContent = 'ثبت';
+  }
+    });
+            // اولین رندر (در صورت نیاز)
+            draw();
+    </script>
+</body>
+
+</html>
